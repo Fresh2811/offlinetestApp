@@ -1,0 +1,10 @@
+{
+  "name": "Offline CBT Mock Test Studio",
+  "short_name": "CBT Studio",
+  "description": "100% Offline Multi-PDF Random 100-Question CBT Exam Simulator",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f2942",
+  "icons": []
+}

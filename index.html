@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline CBT Mock Test Studio — Multi-PDF 100-Question Exam</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f2942" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ===================== VIEW 1: LIBRARY & TEST LOBBY ===================== -->
+  <div id="view-lobby">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-badge">CBT</div>
+          <div>
+            <h1>Offline CBT Mock Test Studio</h1>
+            <p>Upload 10+ PDFs · Auto-Pick 100 Random Questions · Instant Score &amp; Answer Highlighting</p>
+          </div>
+        </div>
+        <div class="header-badges">
+          <span class="pill pill-offline">● 100% Offline Ready</span>
+          <span class="pill pill-navy">SSC / RRB CBT Mode</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Resume Saved Attempt Banner -->
+      <div id="resume-banner" class="card hidden" style="background:#fffbeb;border-color:#fcd34d;margin-bottom:18px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;">
+        <div>
+          <strong style="font-size:14px;color:#78350f;">Saved Exam Session Found</strong>
+          <div id="resume-info" style="font-size:12px;color:#92400e;margin-top:2px;"></div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="btn-resume-exam" type="button" class="btn btn-primary btn-sm">Resume Test</button>
+          <button id="btn-discard-exam" type="button" class="btn btn-outline btn-sm">Discard</button>
+        </div>
+      </div>
+
+      <div class="lobby-grid">
+        <!-- LEFT: PDF Library & Multi-Upload -->
+        <div>
+          <section class="card">
+            <div class="card-title">
+              <span>1. Your Offline PDF Question Bank (Add 10+ PDFs)</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button id="btn-select-all" type="button" class="btn btn-outline btn-xs">Select All</button>
+                <button id="btn-open-paste" type="button" class="btn btn-outline btn-xs">+ Paste / Manual Bank</button>
+                <button id="btn-download-sample" type="button" class="btn btn-outline btn-xs">Sample JSON</button>
+              </div>
+            </div>
+
+            <div class="stats-mini-grid">
+              <div class="stat-mini">
+                <div id="lib-pdf-count" class="val">3</div>
+                <div class="lbl">Uploaded PDFs / Banks</div>
+              </div>
+              <div class="stat-mini">
+                <div id="lib-selected-pdfs" class="val">3</div>
+                <div class="lbl">Selected for Test</div>
+              </div>
+              <div class="stat-mini">
+                <div id="lib-total-qs" class="val">100</div>
+                <div class="lbl">Available Questions</div>
+              </div>
+            </div>
+
+            <!-- Drag & Drop Multi-File Upload -->
+            <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Upload PDF, JSON, or TXT files">
+              <div class="dropzone-icon">↑</div>
+              <h3>Drop 10+ PDFs here or click to browse</h3>
+              <p>Supports text-based <strong>.PDF</strong>, <strong>.JSON</strong>, and <strong>.TXT</strong> question banks — saved locally offline in your browser.</p>
+              <div class="upload-actions">
+                <button id="btn-browse-files" type="button" class="btn btn-primary btn-sm">Choose Multiple PDFs</button>
+              </div>
+              <input id="file-input" type="file" multiple accept=".pdf,.json,.txt" class="hidden" />
+            </div>
+
+            <div id="upload-status" class="hidden" style="margin-top:10px;font-size:12px;padding:10px 12px;border-radius:9px;background:#f8fafc;border:1px solid #cbd5e1;"></div>
+
+            <!-- List of Stored PDFs -->
+            <div id="pdf-list" class="pdf-list"></div>
+          </section>
+
+          <section class="card">
+            <h2 class="card-title">CBT Palette Legend &amp; Laptop Shortcuts</h2>
+            <div class="legend-grid">
+              <div style="display:flex;align-items:center;gap:8px;"><span class="q-btn mini st-not-visited">1</span> Not Visited</div>
+              <div style="display:flex;align-items:center;gap:8px;"><span class="q-btn mini st-not-answered">2</span> Not Answered</div>
+              <div style="display:flex;align-items:center;gap:8px;"><span class="q-btn mini st-answered">3</span> Answered</div>
+              <div style="display:flex;align-items:center;gap:8px;"><span class="q-btn mini st-marked">4</span> Marked for Review</div>
+              <div style="display:flex;align-items:center;gap:8px;grid-column:1/-1;"><span class="q-btn mini st-answered-marked">5</span> Answered &amp; Marked for Review (Evaluated)</div>
+            </div>
+            <div class="kbd-list">
+              <span class="kbd-chip"><strong>A–D / 1–4</strong> Select Option</span>
+              <span class="kbd-chip"><strong>Enter / →</strong> Save &amp; Next</span>
+              <span class="kbd-chip"><strong>←</strong> Previous</span>
+              <span class="kbd-chip"><strong>M</strong> Mark for Review</span>
+              <span class="kbd-chip"><strong>C</strong> Clear</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- RIGHT: Test Configuration -->
+        <aside class="card">
+          <h2 class="card-title" style="border-bottom:1px solid #f1f5f9;padding-bottom:10px;">2. Configure Random CBT Test</h2>
+
+          <div class="form-group">
+            <label for="inp-candidate">Candidate Name</label>
+            <input id="inp-candidate" type="text" class="form-control" placeholder="Enter your name (optional)" />
+          </div>
+
+          <div class="form-group">
+            <label for="sel-qcount">Number of Random Questions</label>
+            <select id="sel-qcount" class="form-control">
+              <option value="100" selected>100 Questions (Full CBT Exam)</option>
+              <option value="50">50 Questions (Mini Mock)</option>
+              <option value="25">25 Questions (Quick Practice)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="sel-duration">Exam Timer</label>
+            <select id="sel-duration" class="form-control">
+              <option value="3600" selected>60 Minutes (Standard CBT)</option>
+              <option value="2700">45 Minutes (Speed Test)</option>
+              <option value="5400">90 Minutes (Relaxed)</option>
+              <option value="0">Unlimited (Practice Mode)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="sel-marking">Marking Scheme (Auto-Calculate)</label>
+            <select id="sel-marking" class="form-control">
+              <option value="1|0.333333" selected>RRB Pattern (+1 Right / -0.33 Wrong)</option>
+              <option value="2|0.5">SSC Pattern (+2 Right / -0.50 Wrong)</option>
+              <option value="1|0.25">Standard (+1 Right / -0.25 Wrong)</option>
+              <option value="1|0">No Negative (+1 Right / 0 Wrong)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="sel-lang">Question Language</label>
+            <select id="sel-lang" class="form-control">
+              <option value="both" selected>Bilingual (English + Hindi)</option>
+              <option value="en">English Only</option>
+              <option value="hi">Hindi Only (हिन्दी)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="sel-mix">Question Selection Mode</label>
+            <select id="sel-mix" class="form-control">
+              <option value="balanced" selected>Balanced Random from All Selected PDFs</option>
+              <option value="pure">Pure Random Mix (All PDFs Shuffled)</option>
+            </select>
+          </div>
+
+          <div id="test-ready-note" style="font-size:12px;color:#0369a1;background:#f0f9ff;border:1px solid #bae6fd;border-radius:9px;padding:9px 11px;margin-bottom:14px;">
+            Ready: 100 random questions will be picked from 3 selected PDFs.
+          </div>
+
+          <button id="btn-start-cbt" type="button" class="btn btn-primary btn-block">Generate &amp; Start CBT Test →</button>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===================== VIEW 2: LIVE CBT EXAM SCREEN ===================== -->
+  <div id="view-exam" class="exam-shell hidden">
+    <header class="exam-topbar">
+      <div class="exam-topbar-left">
+        <span class="brand-badge" style="width:30px;height:30px;font-size:12px;border-radius:7px;">CBT</span>
+        <strong id="exam-title-bar" style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Offline CBT Mock Test</strong>
+      </div>
+      <div class="exam-topbar-right">
+        <select id="exam-lang-toggle" aria-label="Language" class="form-control" style="width:auto;padding:5px 8px;font-size:12px;background:#1e293b;color:#fff;border-color:#475569;">
+          <option value="both">EN + HI</option>
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
+        </select>
+        <div id="timer-chip" class="timer-chip">
+          <span style="font-size:11px;color:#94a3b8;font-family:sans-serif;">TIME</span>
+          <span id="timer-val">60:00</span>
+        </div>
+        <button id="btn-pause" type="button" class="btn btn-dark btn-sm">Pause</button>
+        <button id="btn-fullscreen" type="button" class="btn btn-dark btn-sm">Fullscreen</button>
+        <button id="btn-toggle-palette" type="button" class="btn btn-primary btn-sm">Palette</button>
+        <button id="btn-submit-top" type="button" class="btn btn-danger btn-sm">Submit</button>
+      </div>
+    </header>
+
+    <div class="exam-tabs-bar">
+      <div id="exam-section-tabs" class="tabs-list"></div>
+      <div style="display:flex;gap:6px;flex-shrink:0;font-size:11px;font-weight:700;">
+        <span id="exam-pos-pill" style="padding:3px 8px;border-radius:6px;background:#dcfce7;color:#166534;">+1</span>
+        <span id="exam-neg-pill" style="padding:3px 8px;border-radius:6px;background:#fee2e2;color:#991b1b;">-0.33</span>
+      </div>
+    </div>
+
+    <div class="exam-body">
+      <section class="exam-main">
+        <div class="q-header">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong id="q-no-heading" style="font-size:15px;">Question 1 of 100</strong>
+            <span id="q-pdf-pill" style="padding:2px 9px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:700;"></span>
+          </div>
+          <span id="q-ref-label" style="font-size:11px;color:#475569;background:#e2e8f0;padding:2px 8px;border-radius:6px;font-weight:600;"></span>
+        </div>
+
+        <div class="q-scroll">
+          <div class="q-inner">
+            <div id="q-en-box" class="q-en"></div>
+            <div id="q-hi-box" class="q-hi"></div>
+            <div id="q-options-box" class="options-list"></div>
+          </div>
+        </div>
+
+        <div class="exam-footer">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btn-mark-next" type="button" class="btn btn-violet btn-sm">Mark for Review &amp; Next</button>
+            <button id="btn-clear-resp" type="button" class="btn btn-outline btn-sm">Clear Response</button>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button id="btn-prev-q" type="button" class="btn btn-outline btn-sm">← Previous</button>
+            <button id="btn-next-q" type="button" class="btn btn-primary btn-sm">Save &amp; Next →</button>
+          </div>
+        </div>
+      </section>
+
+      <aside id="exam-sidebar" class="exam-sidebar mobile-hidden">
+        <div style="padding:12px;background:#fff;border-bottom:1px solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+            <div id="side-avatar" style="width:34px;height:34px;border-radius:999px;background:#e0f2fe;color:#0369a1;font-weight:800;display:flex;align-items:center;justify-content:center;">C</div>
+            <div style="min-width:0;">
+              <div id="side-cand-name" style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Candidate</div>
+              <div id="side-total-label" style="font-size:11px;color:#64748b;">100 Questions</div>
+            </div>
+          </div>
+          <button id="btn-close-sidebar" type="button" class="btn btn-outline btn-xs">✕</button>
+        </div>
+
+        <div class="palette-counters">
+          <div class="counter-item"><span id="cnt-ans" class="q-btn mini st-answered">0</span> Answered</div>
+          <div class="counter-item"><span id="cnt-notans" class="q-btn mini st-not-answered">0</span> Not Answered</div>
+          <div class="counter-item"><span id="cnt-notvis" class="q-btn mini st-not-visited">100</span> Not Visited</div>
+          <div class="counter-item"><span id="cnt-mark" class="q-btn mini st-marked">0</span> Marked</div>
+          <div class="counter-item full"><span id="cnt-ansmark" class="q-btn mini st-answered-marked">0</span> Answered &amp; Marked</div>
+        </div>
+
+        <div class="palette-bar">
+          <span style="font-size:12px;font-weight:800;color:#0c4a6e;">Question Palette</span>
+          <div style="display:flex;gap:4px;">
+            <button id="btn-pal-all" type="button" class="btn btn-primary btn-xs">All</button>
+            <button id="btn-pal-sec" type="button" class="btn btn-outline btn-xs">This PDF</button>
+          </div>
+        </div>
+
+        <div id="palette-grid" class="palette-grid"></div>
+
+        <div style="padding:12px;background:#fff;border-top:1px solid #e2e8f0;">
+          <button id="btn-submit-side" type="button" class="btn btn-success btn-block">Submit Final Test</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ===================== VIEW 3: AUTO-CALCULATED SCORECARD ===================== -->
+  <div id="view-result" class="hidden">
+    <header class="app-header no-print">
+      <div class="header-inner">
+        <div>
+          <h1 style="margin:0;font-size:18px;font-weight:800;">CBT Scorecard &amp; Answer Analysis</h1>
+          <p id="res-subtitle" style="margin:2px 0 0;font-size:12px;color:#bae6fd;"></p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btn-export-csv" type="button" class="btn btn-dark btn-sm">Download CSV</button>
+          <button id="btn-print-score" type="button" class="btn btn-dark btn-sm">Print / Save PDF</button>
+          <button id="btn-new-random" type="button" class="btn btn-primary btn-sm">New Random Test</button>
+          <button id="btn-back-lobby" type="button" class="btn btn-outline btn-sm" style="background:#fff;">PDF Library</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-lbl">Net Score</div>
+          <div id="kpi-score" class="kpi-val c-sky">0 / 100</div>
+          <div id="kpi-pct" class="kpi-sub">0%</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-lbl c-green">Correct (Right)</div>
+          <div id="kpi-right" class="kpi-val c-green">0</div>
+          <div id="kpi-pos" class="kpi-sub c-green">+0 marks</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-lbl c-red">Wrong</div>
+          <div id="kpi-wrong" class="kpi-val c-red">0</div>
+          <div id="kpi-neg" class="kpi-sub c-red">-0 marks</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-lbl">Not Attempted</div>
+          <div id="kpi-skip" class="kpi-val">0</div>
+          <div id="kpi-att" class="kpi-sub">0 attempted</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-lbl c-indigo">Accuracy</div>
+          <div id="kpi-acc" class="kpi-val c-indigo">0%</div>
+          <div class="kpi-sub">Right / Attempted</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-lbl">Time Taken</div>
+          <div id="kpi-time" class="kpi-val">00:00</div>
+          <div id="kpi-avg" class="kpi-sub">0s / Q</div>
+        </div>
+      </div>
+
+      <div class="result-mid">
+        <section class="card" style="overflow-x:auto;">
+          <h2 class="card-title">PDF-Wise Score Breakdown</h2>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>PDF / Topic</th>
+                <th class="text-center">Total</th>
+                <th class="text-center c-green">Right</th>
+                <th class="text-center c-red">Wrong</th>
+                <th class="text-center">Skipped</th>
+                <th class="text-center">Accuracy</th>
+                <th class="text-right">Marks</th>
+              </tr>
+            </thead>
+            <tbody id="res-table-body"></tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">Right vs Wrong vs Skipped</h2>
+          <div class="chart-wrap">
+            <canvas id="res-canvas-chart"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-title">
+          <span>Question-by-Question Review (Highlighted)</span>
+          <div class="review-controls no-print">
+            <div id="rev-filter-bar" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            <select id="rev-pdf-filter" aria-label="Filter by PDF" class="form-control" style="width:auto;padding:5px 9px;font-size:12px;">
+              <option value="ALL">All PDFs</option>
+            </select>
+          </div>
+        </div>
+        <div id="review-list" class="review-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ===================== MODALS ===================== -->
+  <div id="modal-pause" class="modal-backdrop hidden">
+    <div class="modal-box" style="text-align:center;">
+      <h3>Exam Paused</h3>
+      <p style="font-size:13px;color:#475569;margin:8px 0 18px;">Timer is paused and questions are hidden. Click Resume when ready.</p>
+      <button id="btn-resume-pause" type="button" class="btn btn-primary btn-block">Resume Exam</button>
+    </div>
+  </div>
+
+  <div id="modal-submit" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3>Submit Your CBT Test?</h3>
+      <p style="font-size:12px;color:#64748b;margin:4px 0 0;">Right, Wrong, Not Attempted, and Net Score will be calculated automatically.</p>
+      <div class="summary-table">
+        <div class="summary-row"><span>Total Questions</span><span id="mod-tot">100</span></div>
+        <div class="summary-row c-green"><span>Answered (Evaluated)</span><span id="mod-ans">0</span></div>
+        <div class="summary-row c-red"><span>Not Answered (Visited)</span><span id="mod-notans">0</span></div>
+        <div class="summary-row" style="color:#7c3aed;"><span>Marked (No Answer)</span><span id="mod-mark">0</span></div>
+        <div class="summary-row" style="color:#64748b;"><span>Not Visited</span><span id="mod-notvis">0</span></div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="btn-cancel-submit" type="button" class="btn btn-outline">Back to Exam</button>
+        <button id="btn-confirm-submit" type="button" class="btn btn-danger">Yes, Submit Test</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-paste" class="modal-backdrop hidden">
+    <div class="modal-box" style="max-width:560px;">
+      <h3>Add Custom Question Bank (Paste MCQs)</h3>
+      <p style="font-size:12px;color:#64748b;margin:4px 0 12px;">Useful for scanned/image PDFs: paste numbered questions with (a)(b)(c)(d) options and an Answer Key at the bottom.</p>
+      <div class="form-group">
+        <label for="paste-bank-name">PDF / Topic Name</label>
+        <input id="paste-bank-name" type="text" class="form-control" placeholder="e.g., Coding Decoding Set 4" />
+      </div>
+      <div class="form-group">
+        <label for="paste-bank-text">Paste Questions + Answer Key</label>
+        <textarea id="paste-bank-text" rows="8" class="form-control" placeholder="1. Sample question text?&#10;(a) Option 1&#10;(b) Option 2&#10;(c) Option 3&#10;(d) Option 4&#10;&#10;Answer Key&#10;1 (B)"></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="btn-close-paste" type="button" class="btn btn-outline">Cancel</button>
+        <button id="btn-save-paste" type="button" class="btn btn-primary">Save to Offline Library</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="starter-data.js"></script>
+  <script src="pdf-parser.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
