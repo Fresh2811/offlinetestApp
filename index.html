@@ -70,6 +70,10 @@
             </div>
 
             <!-- Drag & Drop Multi-File Upload -->
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:12px;">
+              <label>PDF Layout: <select id="sel-layout"><option value="auto">Auto</option><option value="single">Single column</option><option value="two">2-column</option></select></label>
+              <label>OCR Language: <select id="sel-ocrlang"><option value="eng+hin">English + Hindi (recommended)</option><option value="eng">English only</option></select></label>
+            </div>
             <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Upload PDF, JSON, or TXT files">
               <div class="dropzone-icon">↑</div>
               <h3>Drop 10+ PDFs here or click to browse</h3>
@@ -77,7 +81,7 @@
               <div class="upload-actions">
                 <button id="btn-browse-files" type="button" class="btn btn-primary btn-sm">Choose Multiple PDFs</button>
               </div>
-              <input id="file-input" type="file" multiple accept=".pdf,.json,.txt" class="hidden" />
+              <input id="file-input" type="file" multiple accept=".pdf,.json,.txt,.png,.jpg,.jpeg,.webp,image/*" class="hidden" />
             </div>
 
             <div id="upload-status" class="hidden" style="margin-top:10px;font-size:12px;padding:10px 12px;border-radius:9px;background:#f8fafc;border:1px solid #cbd5e1;"></div>

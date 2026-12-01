@@ -138,6 +138,42 @@
     } catch (e) {}
   }
 
+  // ===================== ANSWER KEY EDITOR =====================
+  function openKeyEditor(bank) {
+    const lines = bank.questions.map((q, i) => {
+      const st = String(q.en || "").replace(/\s+/g, " ").slice(0, 70);
+      return `${i + 1}. ${q.unverified ? "?" : q.answer}  | ${q.setNo ? "Set" + q.setNo + " " : ""}Q${q.qNo || i + 1}: ${st}`;
+    });
+    const wrap = document.createElement("div");
+    wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9999;display:flex;align-items:center;justify-content:center;padding:12px;";
+    wrap.innerHTML = `<div style="background:#fff;max-width:900px;width:100%;border-radius:8px;padding:14px;max-height:92vh;display:flex;flex-direction:column;gap:8px;">
+      <b>Answer Key: ${escapeHtml(bank.name)} (${bank.questions.length} questions)</b>
+      <div style="font-size:12px;color:#475569;">Har line me sirf <b>answer letter</b> (A/B/C/D, ya <b>?</b> = nahi mila) badlo, baaki mat chhedo. Line ke aakhir me question ka shuruaat dikhta hai taaki PDF ki key se sahi milao. OCR se padhi key me galti ho sakti hai.</div>
+      <textarea wrap="off" style="flex:1;min-height:300px;font-family:monospace;font-size:12px;padding:8px;white-space:pre;overflow:auto;"></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;"><button type="button" class="btn btn-outline btn-sm" data-x="c">Cancel</button><button type="button" class="btn btn-primary btn-sm" data-x="s">Save</button></div></div>`;
+    const ta = wrap.querySelector("textarea");
+    ta.value = lines.join("\n");
+    wrap.addEventListener("click", async e => {
+      const x = e.target.getAttribute && e.target.getAttribute("data-x");
+      if (e.target === wrap || x === "c") { wrap.remove(); return; }
+      if (x !== "s") return;
+      let changed = 0;
+      ta.value.split("\n").forEach(line => {
+        const m = line.match(/^\s*(\d+)\s*[.:)]\s*([A-Da-d?])/);
+        const q = m && bank.questions[+m[1] - 1];
+        if (!q) return;
+        const L = m[2].toUpperCase(), nu = L === "?";
+        if ((nu && !q.unverified) || (!nu && (q.answer !== L || q.unverified))) changed++;
+        if (nu) q.unverified = true; else { q.answer = L; q.unverified = false; }
+      });
+      await saveBankToStorage(bank);
+      wrap.remove();
+      renderLibrary();
+      showToast(`Answer key save ho gayi (${changed} answers badle).`);
+    });
+    document.body.appendChild(wrap);
+  }
+
   // ===================== LOBBY & PDF LIBRARY UI =====================
   function renderLibrary() {
     const selectedBanks = pdfBanks.filter(b => b.selected);
@@ -161,6 +197,9 @@
       el("btn-start-cbt").disabled = false;
     }
 
+    const unvTotal = selectedBanks.reduce((s, b) => s + b.questions.filter(q => q.unverified).length, 0);
+    if (unvTotal > 0) note.textContent += ` ⚠ ${unvTotal} questions ka answer unverified hai - 🔑 button se answer key bharo/sudharo.`;
+
     const list = el("pdf-list");
     list.innerHTML = "";
     if (pdfBanks.length === 0) {
@@ -176,12 +215,13 @@
           <input type="checkbox" ${bank.selected ? "checked" : ""} aria-label="Include ${escapeHtml(bank.name)}" />
           <div style="min-width:0;">
             <div class="pdf-name" title="${escapeHtml(bank.fileName)}">${escapeHtml(bank.name)}</div>
-            <div class="pdf-meta">${escapeHtml(bank.fileName)} ${bank.builtIn ? "· Pre-loaded" : "· Uploaded"}</div>
+            <div class="pdf-meta">${escapeHtml(bank.fileName)} ${bank.builtIn ? "· Pre-loaded" : "· Uploaded"}${bank.questions.some(q => q.unverified) ? " · ⚠ " + bank.questions.filter(q => q.unverified).length + " answers ?" : ""}</div>
           </div>
         </div>
         <div class="pdf-item-right">
           <span class="badge-qcount">${bank.questions.length} Qs</span>
-          <button type="button" class="btn btn-outline btn-xs" title="Remove from library">✕</button>
+          <button type="button" class="btn btn-outline btn-xs btn-key" title="Answer key dekho / sudharo">🔑</button>
+          <button type="button" class="btn btn-outline btn-xs btn-del" title="Remove from library">✕</button>
         </div>
       `;
       const cb = row.querySelector('input[type="checkbox"]');
@@ -190,7 +230,8 @@
         saveBankToStorage(bank);
         renderLibrary();
       });
-      const delBtn = row.querySelector("button");
+      row.querySelector(".btn-key").addEventListener("click", () => openKeyEditor(bank));
+      const delBtn = row.querySelector(".btn-del");
       delBtn.addEventListener("click", async () => {
         pdfBanks = pdfBanks.filter(b => b.id !== bank.id);
         await deleteBankFromStorage(bank.id);
@@ -213,10 +254,15 @@
     let addedQs = 0;
     const scannedNames = [];
     const errors = [];
+    const noKeyMsgs = [];
 
     for (const file of files) {
       try {
-        const res = await window.OfflinePdfParser.parseUploadedFile(file);
+        const res = await window.OfflinePdfParser.parseUploadedFile(file, {
+          layout: (el("sel-layout") || {}).value || "auto",
+          lang: (el("sel-ocrlang") || {}).value || "eng+hin",
+          onProgress: m => { statusBox.textContent = m; }
+        });
         if (res.questions.length > 0) {
           const bank = {
             id: "bank_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
@@ -230,10 +276,11 @@
           await saveBankToStorage(bank);
           addedBanks++;
           addedQs += res.questions.length;
+          if (res.noAnswer > 0) noKeyMsgs.push(`${file.name}: ${res.noAnswer} questions ka answer nahi mila (abhi default A hai) - library me 🔑 button se answer key bharo/sudharo`);
         } else if (res.scannedWarning) {
           scannedNames.push(file.name);
         } else {
-          errors.push(`${file.name} (no numbered MCQs found)`);
+          errors.push(`${file.name} (koi MCQ nahi mila - pages:${(res.info || {}).pages}, OCR pages:${(res.info || {}).ocrPages}, chars:${(res.info || {}).chars}. Padha gaya text: "${String(res.preview || "").replace(/\s+/g, " ").slice(0, 400)}")`);
         }
       } catch (err) {
         errors.push(`${file.name} (${err.message})`);
@@ -245,6 +292,7 @@
     if (scannedNames.length > 0) {
       msgs.push(`Image/Scanned PDF detected (${scannedNames.join(", ")}): No selectable text found inside. Use "+ Paste / Manual Bank" or run tools/pdf_to_bank.py after OCR to import as JSON.`);
     }
+    if (noKeyMsgs.length > 0) msgs.push("Warning: " + noKeyMsgs.join("; ") + ".");
     if (errors.length > 0) msgs.push(`Skipped: ${errors.join("; ")}`);
 
     statusBox.textContent = msgs.join(" ");

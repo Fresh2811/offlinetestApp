@@ -18,3 +18,11 @@ A **100% offline**, zero-dependency Computer Based Test (CBT) web app designed f
 
 ## Note on Scanned / Image-Only PDFs
 Standard text-based PDFs are parsed directly inside the browser offline. If a PDF is image-only (scanned pages with no selectable text), run OCR first or convert it into a `.json` bank using `pdf_to_bank.py` (or add questions via the in-app **Quick Add / Paste MCQ** modal).
+
+## Update v2: Auto-read any PDF / Image (offline OCR)
+- `vendor/` folder (PDF.js + Tesseract OCR + English/Hindi data) **zaroor upload karo** - isse scanned PDF aur photos bina internet ke OCR hote hain.
+- Supported: text PDF, scanned PDF, `.jpg/.png/.webp` image, `.json`, `.txt`. Options `(a) a) A. (1) 1. (क)` aur answer key / `Ans: b` auto detect hote hain. 2-column pages, Hindi + English, header/footer (repeat hone wali lines) sambhal liye jate hain.
+- OCR slow hota hai: scanned PDF me ~10-20 sec per page (English+Hindi mode me 2 pass chalte hain). Ek baar import ke baad bank browser me save rehta hai.
+- **Answer key OCR se padhi jati hai, isliye 100% sahi nahi hoti.** Jis question ka answer nahi mila wo "?" dikhta hai. Library me 🔑 button se key dekho/sudharo (format `1-C 2-B ...`, har set alag line me).
+- OCR ke liye site `https://` (GitHub Pages) ya local server par kholo; `file://` par sirf text PDF chalega.
+- Update ke baad ek baar Ctrl+Shift+R (hard refresh) karo - purana service worker cache hat jayega.
